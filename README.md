@@ -1,0 +1,23 @@
+# CaterPro API
+
+Express API for role access, catalog search, event management, payment verification, reviews and MongoDB dashboard analytics. Uses Better Auth, MongoDB adapter, jose, Zod, Stripe and mongodb-memory-server-core.
+
+Local API [Packages](http://127.0.0.1:4000/api/packages). Live URL pending deployment.
+
+## Local development
+
+Use Node 24 and npm ci. For a new checkout only, copy .env.example to .env and set BETTER_AUTH_SECRET to a random value generated with `openssl rand -hex 32`. Run npm start. Without MONGODB_URI development uses a persistent local MongoDB and writes random account credentials to .env.demo. Keep both files private.
+
+Run npm test for offline checks. With the seeded server running, npm run smoke creates test records including a new customer and bookings. Use only with disposable local demo data.
+
+## Hosting
+
+Use a Node host with NODE_ENV=production, a private MONGODB_URI, BETTER_AUTH_SECRET and ORIGIN set to the public Next.js origin without trailing slash. Database name is caterpro. Set API_URL on the Next.js host to this API origin. Verify /api/packages through the site and refresh a signed-in dashboard.
+
+Production does not seed accounts. Register the owner first and verify the account identity. In MongoDB Compass edit that owner's document in caterpro.user and set role to admin. Sign in again, create categories and approve a registered manager who can publish packages.
+
+- Google needs GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET. Register the public site origin followed by /api/auth/callback/google as the redirect URI.
+- Stripe needs STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET. Configure the API host's /api/webhook for checkout.session.completed, checkout.session.expired, checkout.session.async_payment_failed and charge.refunded. Verify BDT support and amount limits for your account. Test checkout, webhook retries and full refunds in test mode before launch.
+- Set GEMINI_API_KEY and optionally GEMINI_MODEL for chat. Only send non-sensitive event preferences. Add hosting rate limits and spending controls before making chat public.
+
+Payment history shows the latest checkout per booking. An expired checkout becomes Failed. Individual declined card attempts and partial refunds are not separately recorded.
