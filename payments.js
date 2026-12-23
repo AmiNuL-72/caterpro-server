@@ -5,10 +5,6 @@ import { id } from "./rules.js";
 const stripe =
   process.env.STRIPE_SECRET_KEY && new Stripe(process.env.STRIPE_SECRET_KEY);
 export async function checkout(req, res) {
-  if (!stripe || !process.env.STRIPE_WEBHOOK_SECRET)
-    return res
-      .status(503)
-      .json({ message: "Stripe checkout is not configured yet." });
   const filter = {
     _id: id(req.params.id),
     customer: req.uid,
@@ -17,6 +13,19 @@ export async function checkout(req, res) {
   };
   const b = await bookings.findOne(filter);
   if (!b) return res.sendStatus(409);
+  if (!stripe || !process.env.STRIPE_WEBHOOK_SECRET)
+    return res
+      .status(503)
+      .json({ message: "Stripe checkout is not configured yet." });
+  if (b.transaction && b.payment === "Pending") {
+    const existing = await stripe.checkout.sessions.retrieve(b.transaction);
+    if (existing.status === "open") return res.json({ url: existing.url });
+    return res
+      .status(409)
+      .json({
+        message: "Waiting for payment confirmation. Please refresh shortly.",
+      });
+  }
   const url = origin + "/dashboard/customer/bookings/" + b._id;
   const session = await stripe.checkout.sessions.create(
     {
@@ -38,13 +47,16 @@ export async function checkout(req, res) {
     },
     { idempotencyKey: "booking-" + b._id + "-" + (b.attempt || 0) },
   );
-  await bookings.updateOne(filter, {
-    $set: {
-      transaction: session.id,
-      method: "Stripe card",
-      payment: "Pending",
+  await bookings.updateOne(
+    { ...filter, attempt: b.attempt ?? null },
+    {
+      $set: {
+        transaction: session.id,
+        method: "Stripe card",
+        payment: "Pending",
+      },
     },
-  });
+  );
   res.json({ url: session.url });
 }
 export async function webhook(req, res) {
