@@ -61,3 +61,41 @@ catalog.get("/packages/:id", async (req, res) => {
   );
   res.json({ ...p, business });
 });
+catalog.post("/packages", protect("manager"), async (req, res) => {
+  const data = offer.parse(req.body);
+  if (!(await categories.findOne({ _id: id(data.category) })))
+    return res.sendStatus(400);
+  res.json(await packages.insertOne({ ...data, manager: req.uid }));
+});
+catalog.put("/packages/:id", staff, async (req, res) => {
+  const filter = { _id: id(req.params.id) };
+  if (req.user.role === "manager") filter.manager = req.uid;
+  const data = offer.parse(req.body);
+  if (!(await categories.findOne({ _id: id(data.category) })))
+    return res.sendStatus(400);
+  const result = await packages.updateOne(filter, { $set: data });
+  res.sendStatus(result.matchedCount ? 200 : 404);
+});
+catalog.delete("/packages/:id", staff, async (req, res) => {
+  const filter = { _id: id(req.params.id) };
+  if (req.user.role === "manager") filter.manager = req.uid;
+  res.sendStatus((await packages.deleteOne(filter)).deletedCount ? 200 : 404);
+});
+catalog.post("/categories", protect("admin"), async (req, res) =>
+  res.json(await categories.insertOne(category.parse(req.body))),
+);
+catalog.put("/categories/:id", protect("admin"), async (req, res) =>
+  res.json(
+    await categories.updateOne(
+      { _id: id(req.params.id) },
+      { $set: category.parse(req.body) },
+    ),
+  ),
+);
+catalog.delete("/categories/:id", protect("admin"), async (req, res) => {
+  if (await packages.countDocuments({ category: req.params.id }))
+    return res
+      .status(409)
+      .json({ message: "Move packages to another category first." });
+  res.json(await categories.deleteOne({ _id: id(req.params.id) }));
+});
