@@ -24,6 +24,11 @@ export async function seed() {
     });
   }
   const manager = String((await users.findOne({ role: "manager" }))._id);
+  await seedCatalog(manager);
+}
+
+export async function seedCatalog(manager) {
+  if (!manager) throw Error("Manager required");
   const photos = [
     "1519225421980-715cb0215aed",
     "1555244162-803834f70033",
