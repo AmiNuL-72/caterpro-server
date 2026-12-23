@@ -2,7 +2,7 @@
 
 Express API for role access, catalog search, event management, payment verification, reviews and MongoDB dashboard analytics. Uses Better Auth, MongoDB adapter, jose, Zod, Stripe and mongodb-memory-server-core.
 
-Local API [Packages](http://127.0.0.1:4000/api/packages). Live URL pending deployment.
+Local API [Packages](http://127.0.0.1:4000/api/packages). [Live API](https://caterpro-server-chcs.onrender.com/api/packages) · [Live website](https://caterpro-client-teal.vercel.app) · [Client repository](https://github.com/AmiNuL-72/caterpro-client)
 
 ## Local development
 
