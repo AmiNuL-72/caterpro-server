@@ -6,7 +6,8 @@
   "scripts": {
     "test": "node --test",
     "start": "node --env-file-if-exists=.env index.js",
-    "smoke": "node smoke.js"
+    "smoke": "node smoke.js",
+    "check:submission": "node --env-file-if-exists=.env check-config.js"
   },
   "keywords": [],
   "author": "",

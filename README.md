@@ -21,3 +21,5 @@ Production does not seed accounts. Register the owner first and verify the accou
 - Set GEMINI_API_KEY and optionally GEMINI_MODEL for chat. Only send non-sensitive event preferences. Add hosting rate limits and spending controls before making chat public.
 
 Payment history shows the latest checkout per booking. An expired checkout becomes Failed. Individual declined card attempts and partial refunds are not separately recorded.
+
+Run `npm run check:submission` to check the production settings and Stripe test key format without printing secret values. It does not contact providers.
