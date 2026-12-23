@@ -25,6 +25,8 @@ async function list(req, res) {
         ? { manager: req.uid }
         : {}
       : await available();
+  if (req.user?.role === "admin" && q.manager)
+    filter.manager = String(q.manager);
   if (q.category) filter.category = String(q.category);
   if (q.search) filter.name = search(q.search);
   filter.price = { $gte: Number(q.min || 0), $lte: Number(q.max || 100000) };
