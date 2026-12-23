@@ -35,3 +35,74 @@ accounts.patch("/users/:id", protect("admin"), async (req, res) => {
     (await users.updateOne(filter, { $set: data })).matchedCount ? 200 : 409,
   );
 });
+accounts.get("/stats", protect(), async (req, res) => {
+  const paid = { $eq: ["$payment", "Paid"] };
+  const [stats] = await bookings
+    .aggregate([
+      { $match: scope(req) },
+      {
+        $facet: {
+          statuses: [{ $group: { _id: "$status", value: { $sum: 1 } } }],
+          popular: [
+            { $group: { _id: "$package.name", value: { $sum: 1 } } },
+            { $sort: { value: -1 } },
+            { $limit: 5 },
+          ],
+          monthly: [
+            { $match: { payment: "Paid" } },
+            {
+              $group: {
+                _id: {
+                  $dateToString: {
+                    date: "$paidAt",
+                    format: "%Y-%m",
+                    timezone: "Asia/Dhaka",
+                  },
+                },
+                value: { $sum: "$total" },
+              },
+            },
+            { $sort: { _id: -1 } },
+          ],
+          totals: [
+            {
+              $group: {
+                _id: null,
+                Bookings: { $sum: 1 },
+                Revenue: { $sum: { $cond: [paid, "$total", 0] } },
+                Transactions: { $sum: { $cond: [paid, 1, 0] } },
+                Awaiting: {
+                  $sum: {
+                    $cond: [
+                      {
+                        $and: [
+                          { $eq: ["$status", "Completed"] },
+                          { $in: ["$payment", ["Pending", "Failed"]] },
+                        ],
+                      },
+                      1,
+                      0,
+                    ],
+                  },
+                },
+              },
+            },
+          ],
+        },
+      },
+    ])
+    .toArray();
+  const summary = stats.totals[0] || {
+    Bookings: 0,
+    Revenue: 0,
+    Transactions: 0,
+    Awaiting: 0,
+  };
+  delete summary._id;
+  if (req.user.role !== "customer")
+    summary.Packages = await packages.countDocuments(scope(req));
+  if (req.user.role === "admin")
+    for (const role of ["customer", "manager"])
+      summary[role + "s"] = await users.countDocuments({ role });
+  res.json({ ...stats, summary });
+});
