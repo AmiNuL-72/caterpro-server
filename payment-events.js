@@ -1,3 +1,4 @@
+import { notify } from "./mail.js";
 import { id } from "./rules.js";
 
 export function paymentTags(bookingId) {
@@ -49,6 +50,11 @@ export async function handleWebhook(req, res, stripe, secret, bookings) {
         $set: { payment: "Paid", intent: s.payment_intent, paidAt: new Date() },
       },
     );
+    if (result.matchedCount && process.env.RESEND_API_KEY)
+      void bookings
+        .findOne({ _id: bookingId })
+        .then((b) => notify(b, "paid"))
+        .catch(() => console.warn("Payment email lookup failed"));
     if (
       !result.matchedCount &&
       !(await bookings.findOne({ transaction: s.id, intent: s.payment_intent }))

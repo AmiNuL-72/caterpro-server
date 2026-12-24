@@ -25,3 +25,7 @@ Payment history retains failed checkout sessions when retried and displays the c
 Run `npm run check:submission` to check the production settings and Stripe test key format without printing secret values. It does not contact providers.
 
 Contact and partnership requests appear in the administrator inbox. Administrators can pause active bookings for review and release them with a reason. Pausing never changes payments. The assistant filters published packages by minimum group size, total budget and per-person limits before and after model selection.
+
+### Customer documents and notifications
+
+Customers can save available packages to their account and download their own approved fixed-price booking PDFs. Managers can browse their monthly schedule. Booking submission, confirmation and verified payment trigger Resend notifications. Set RESEND_API_KEY, RESEND_FROM and ORIGIN in the server environment. For onboarding@resend.dev set RESEND_TEST_TO to the Resend account address. Other recipients are skipped. For general delivery use a verified sender domain and clear RESEND_TEST_TO. Delivery retries are best effort and do not block booking or checkout.

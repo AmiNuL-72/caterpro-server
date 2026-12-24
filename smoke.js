@@ -81,12 +81,22 @@ const event = await guest("/bookings", "POST", {
   notes: "Event workflow test",
 });
 const detail = "/bookings/" + event.insertedId;
+await guest(detail + "/pdf", "GET", undefined, 404);
+await guest("/wishlist/" + p._id, "PUT");
+await guest("/wishlist/" + p._id, "PUT");
+assert.equal((await guest("/wishlist")).length, 1);
+assert.equal((await customer("/wishlist")).length, 0);
+await manager("/wishlist", "GET", undefined, 403);
+await guest("/wishlist/" + p._id, "DELETE");
+assert.equal((await guest("/wishlist")).length, 0);
 await guest("/pay/" + event.insertedId, "POST", {}, 409);
 let from = "Pending";
 for (const status of ["Confirmed", "Preparation", "In Progress", "Completed"]) {
   await manager(detail, "PATCH", { from, status });
   from = status;
 }
+await guest(detail + "/pdf");
+await customer(detail + "/pdf", "GET", undefined, 404);
 await manager(detail, "PATCH", { from, status: "Paid" }, 403);
 assert.equal((await guest(detail)).payment, "Pending");
 console.log("Signup, ownership, completion and payment controls passed");
