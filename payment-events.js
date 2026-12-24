@@ -3,7 +3,6 @@ import { id } from "./rules.js";
 
 export function paymentTags(bookingId) {
   const metadata = { app: "caterpro", booking: String(bookingId) };
-  // Charges for refunds inherit their PaymentIntent metadata.
   return { metadata, payment_intent_data: { metadata } };
 }
 
@@ -19,7 +18,6 @@ export async function handleWebhook(req, res, stripe, secret, bookings) {
     return res.sendStatus(400);
   }
   const s = event.data.object;
-  // Stripe delivers all matching events from the shared sandbox.
   if (
     s.metadata?.app !== "caterpro" ||
     !/^[a-f0-9]{24}$/.test(s.metadata.booking)

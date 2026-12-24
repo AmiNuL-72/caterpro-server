@@ -12,7 +12,6 @@ export async function notify(b, event, env = process.env, send = fetch) {
   } = env;
   if (!key || !from || !origin || !b?.email || !notices[event]) return false;
   const email = b.email.trim().toLowerCase();
-  // Never forward another customer's booking to a test mailbox.
   if (test && email !== test.trim().toLowerCase()) return false;
   if (!test && from.includes("resend.dev")) return false;
   if (

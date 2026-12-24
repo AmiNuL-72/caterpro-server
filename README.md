@@ -1,31 +1,70 @@
-# CaterPro API
+# CaterPro Server (API)
 
-Express API for role access, catalog search, event management, payment verification, reviews and MongoDB dashboard analytics. Uses Better Auth, MongoDB adapter, jose, Zod, Stripe and mongodb-memory-server-core.
+Express.js and MongoDB REST API for **CaterPro — Catering Service Management Platform**, powering BetterAuth sessions, JWT/JWKS verification, role-based authorization, catalog search, booking lifecycle, Stripe Checkout verification, Gemini AI recommendations, PDF generation, and analytics aggregations.
 
-Local API [Packages](http://127.0.0.1:4000/api/packages). [Live API](https://caterpro-server-chcs.onrender.com/api/packages) · [Live website](https://caterpro-client-teal.vercel.app) · [Client repository](https://github.com/AmiNuL-72/caterpro-client)
+## Links
 
-## Local development
+- **Live API:** https://caterpro-server-chcs.onrender.com/api/packages
+- **Live Website:** https://caterpro-client-teal.vercel.app
+- **Client Repository:** https://github.com/AmiNuL-72/caterpro-client
 
-Use Node 24 and npm ci. For a new checkout only, copy .env.example to .env and set BETTER_AUTH_SECRET to a random value generated with `openssl rand -hex 32`. Run npm start. Without MONGODB_URI development uses a persistent local MongoDB and writes random account credentials to .env.demo. Keep both files private.
+## Key Features
 
-Run npm test for offline checks. With the seeded server running, npm run smoke creates test records including a new customer and bookings. Use only with disposable local demo data.
+- **Authentication & RBAC:** BetterAuth with MongoDB adapter, Google OAuth support, JWT bearer token verification via `jose` (JWKS), and role/ownership middleware for `customer`, `manager`, and `admin`.
+- **Catalog & Categories:** Backend search, category filtering, min/max price filtering, ascending/descending price sort, pagination, and protected CRUD with safe category deletion.
+- **Bookings & Workflow:** Server-side total calculation (`package.price × guests`), date/guest validation with Zod, stage transitions (`Pending → Confirmed → Preparation → In Progress → Completed`), customer cancellation while `Pending`, admin hold/release moderation, and issue resolution.
+- **Stripe Payment Verification:** Pay-after-service-completion flow, Checkout session creation, idempotency keys, webhook signature verification, currency/amount/booking metadata checks, and retry/refund tracking.
+- **AI Assistant:** Gemini API integration constrained to live published packages with explicit guest/budget filtering and catalog fallback.
+- **Analytics:** MongoDB `$facet` aggregation pipelines for statuses, monthly revenue, popular packages, totals, and awaiting payments.
+- **Documents & Notifications:** Private customer PDF downloads (`pdfkit`), wishlist endpoints, inquiry inbox, and Resend email notifications.
 
-## Hosting
+## npm Packages Used
 
-Use a Node host with NODE_ENV=production, a private MONGODB_URI, BETTER_AUTH_SECRET and ORIGIN set to the public Next.js origin without trailing slash. Database name is caterpro. Set API_URL on the Next.js host to this API origin. Verify /api/packages through the site and refresh a signed-in dashboard.
+- `express`
+- `mongodb`
+- `better-auth`, `@better-auth/mongo-adapter`
+- `jose`
+- `stripe`
+- `zod`
+- `pdfkit`, `@fontsource/noto-sans-bengali`
+- `mongodb-memory-server-core`
 
-Production does not seed accounts. Register the owner first and verify the account identity. In MongoDB Compass edit that owner's document in caterpro.user and set role to admin. Sign in again, create categories and approve a registered manager who can publish packages.
+## Local Development
 
-- Google needs GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET. Register the public site origin followed by /api/auth/callback/google as the redirect URI.
-- Stripe needs STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET. Configure the API host's /api/webhook for checkout.session.completed, checkout.session.expired, checkout.session.async_payment_failed and charge.refunded. Verify BDT support and amount limits for your account. Test checkout, webhook retries and full refunds in test mode before launch.
-- Set GEMINI_API_KEY and optionally GEMINI_MODEL for chat. Only send non-sensitive event preferences. Add hosting rate limits and spending controls before making chat public.
+Use **Node.js 24**.
 
-Payment history retains failed checkout sessions when retried and displays the current transaction per booking. An expired checkout becomes Failed. Individual declined card attempts and partial refunds are not separately recorded.
+```bash
+npm ci
+cp .env.example .env
+```
 
-Run `npm run check:submission` to check the production settings and Stripe test key format without printing secret values. It does not contact providers.
+Set `BETTER_AUTH_SECRET` in `.env` (for example via `openssl rand -hex 32`), then run:
 
-Contact and partnership requests appear in the administrator inbox. Administrators can pause active bookings for review and release them with a reason. Pausing never changes payments. The assistant filters published packages by minimum group size, total budget and per-person limits before and after model selection.
+```bash
+npm start
+```
 
-### Customer documents and notifications
+Without `MONGODB_URI`, development uses a persistent local MongoDB (`server/.data`) and writes demo credentials to `.env.demo` (never commit or share).
 
-Customers can save available packages to their account and download their own approved fixed-price booking PDFs. Managers can browse their monthly schedule. Booking submission, confirmation and verified payment trigger Resend notifications. Set RESEND_API_KEY, RESEND_FROM and ORIGIN in the server environment. For onboarding@resend.dev set RESEND_TEST_TO to the Resend account address. Other recipients are skipped. For general delivery use a verified sender domain and clear RESEND_TEST_TO. Delivery retries are best effort and do not block booking or checkout.
+## Environment Variables (Production)
+
+- `NODE_ENV=production`
+- `MONGODB_URI`
+- `BETTER_AUTH_SECRET`
+- `ORIGIN` (public Next.js origin, no trailing slash)
+- `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (optional for Google OAuth)
+- `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`
+- `GEMINI_API_KEY`, `GEMINI_MODEL` (optional override)
+- `RESEND_API_KEY`, `RESEND_FROM`, `RESEND_TEST_TO` (optional email notifications)
+
+Configure Stripe webhooks on `/api/webhook` for: `checkout.session.completed`, `checkout.session.expired`, `checkout.session.async_payment_failed`, and `charge.refunded`.
+
+## Tests & Checks
+
+```bash
+npm test
+npm run check:submission
+npm run smoke
+```
+
+Use `npm run smoke` only with disposable local demo data.

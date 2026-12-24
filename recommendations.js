@@ -1,4 +1,3 @@
-// Read explicit numeric limits from customer turns, never from generated answers.
 export function limits(message) {
   const s = message
     .toLowerCase()
@@ -42,8 +41,6 @@ export function eligible(items, { guests, budget, perGuest }) {
   );
 }
 
-// Model output ranks a constrained set. It cannot add prices, IDs or extra
-// numeric restrictions when the customer has already supplied those limits.
 export function selectPackages(items, explicit, result, message) {
   const guests =
     explicit.guests ??

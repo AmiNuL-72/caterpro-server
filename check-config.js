@@ -1,4 +1,3 @@
-// Validate formats only. Never print credential values.
 export function missingSettings(env) {
   const rules = {
     ORIGIN: /^https:\/\/[^/\s]+$/,
