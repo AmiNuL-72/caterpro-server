@@ -28,3 +28,18 @@ test("Rejects invalid event data", () => {
   ])
     assert.throws(() => quote({ ...event, ...bad }, p));
 });
+import { offer } from "./rules.js";
+test("menu photo is optional, package image remains required", () => {
+  const row = { name: "Rice", description: "Saffron rice", category: "Main" };
+  const data = {
+    ...row,
+    menu: [row],
+    image: "/rice.jpg",
+    extra: "",
+    visible: true,
+    price: 200,
+    min: 2,
+  };
+  assert.equal(offer.parse(data).menu[0].image, "");
+  assert.throws(() => offer.parse({ ...data, image: "" }));
+});

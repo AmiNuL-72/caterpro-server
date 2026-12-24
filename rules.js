@@ -26,7 +26,7 @@ export const offer = category.extend({
         name: text,
         description: text,
         category: text,
-        image: z.union([image, z.literal("")]),
+        image: z.union([image, z.literal("")]).default(""),
       }),
     )
     .min(1)

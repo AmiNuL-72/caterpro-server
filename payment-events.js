@@ -28,7 +28,7 @@ export async function handleWebhook(req, res, stripe, secret, bookings) {
   if (event.type === "charge.refunded" && s.refunded && s.payment_intent)
     await bookings.updateOne(
       { _id: bookingId, intent: s.payment_intent, payment: "Paid" },
-      { $set: { payment: "Refunded" } },
+      { $set: { payment: "Refunded", refundedAt: new Date() } },
     );
   if (
     event.type === "checkout.session.completed" &&
@@ -63,7 +63,10 @@ export async function handleWebhook(req, res, stripe, secret, bookings) {
   )
     await bookings.updateOne(
       { _id: bookingId, transaction: s.id, payment: "Pending" },
-      { $set: { payment: "Failed" }, $inc: { attempt: 1 } },
+      {
+        $set: { payment: "Failed", failedAt: new Date() },
+        $inc: { attempt: 1 },
+      },
     );
   return res.sendStatus(200);
 }

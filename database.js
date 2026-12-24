@@ -18,3 +18,4 @@ export const users = db.collection("user"),
   categories = db.collection("categories");
 await users.createIndex({ email: 1 }, { unique: true });
 await categories.createIndex({ name: 1 }, { unique: true });
+export const inquiries = db.collection("inquiries");

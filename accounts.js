@@ -106,3 +106,36 @@ accounts.get("/stats", protect(), async (req, res) => {
       summary[role + "s"] = await users.countDocuments({ role });
   res.json({ ...stats, summary });
 });
+
+import { inquiries } from "./database.js";
+accounts.post("/inquiries", async (req, res) => {
+  const data = z
+    .object({
+      email: z.string().trim().email().max(254),
+      message: text,
+      kind: z.enum(["Partner", "Contact"]),
+    })
+    .parse(req.body);
+  const created = new Date();
+  if (
+    await inquiries.findOne({
+      ...data,
+      created: { $gt: new Date(Date.now() - 60000) },
+    })
+  )
+    return res
+      .status(409)
+      .json({ message: "Your request has already reached the team." });
+  await inquiries.insertOne({ ...data, created });
+  res.json({ received: true });
+});
+accounts.get("/inquiries", protect("admin"), async (req, res) =>
+  res.json(await inquiries.find().sort({ _id: -1 }).toArray()),
+);
+accounts.patch("/inquiries/:id", protect("admin"), async (req, res) => {
+  const result = await inquiries.updateOne(
+    { _id: id(req.params.id) },
+    { $set: { handled: z.boolean().parse(req.body.handled) } },
+  );
+  res.sendStatus(result.matchedCount ? 200 : 404);
+});

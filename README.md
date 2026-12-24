@@ -20,6 +20,8 @@ Production does not seed accounts. Register the owner first and verify the accou
 - Stripe needs STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET. Configure the API host's /api/webhook for checkout.session.completed, checkout.session.expired, checkout.session.async_payment_failed and charge.refunded. Verify BDT support and amount limits for your account. Test checkout, webhook retries and full refunds in test mode before launch.
 - Set GEMINI_API_KEY and optionally GEMINI_MODEL for chat. Only send non-sensitive event preferences. Add hosting rate limits and spending controls before making chat public.
 
-Payment history shows the latest checkout per booking. An expired checkout becomes Failed. Individual declined card attempts and partial refunds are not separately recorded.
+Payment history retains failed checkout sessions when retried and displays the current transaction per booking. An expired checkout becomes Failed. Individual declined card attempts and partial refunds are not separately recorded.
 
 Run `npm run check:submission` to check the production settings and Stripe test key format without printing secret values. It does not contact providers.
+
+Contact and partnership requests appear in the administrator inbox. Administrators can pause active bookings for review and release them with a reason. Pausing never changes payments. The assistant filters published packages by minimum group size, total budget and per-person limits before and after model selection.

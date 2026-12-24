@@ -6,7 +6,7 @@ export function missingSettings(env) {
     MONGODB_URI: /^mongodb(\+srv)?:\/\/.+/,
     GOOGLE_CLIENT_ID: /\.apps\.googleusercontent\.com$/,
     GOOGLE_CLIENT_SECRET: /\S/,
-    STRIPE_SECRET_KEY: /^sk_test_.+/,
+    STRIPE_SECRET_KEY: /^[sr]k_test_.+/,
     STRIPE_WEBHOOK_SECRET: /^whsec_.+/,
     GEMINI_API_KEY: /\S/,
   };

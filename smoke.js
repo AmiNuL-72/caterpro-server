@@ -90,3 +90,40 @@ for (const status of ["Confirmed", "Preparation", "In Progress", "Completed"]) {
 await manager(detail, "PATCH", { from, status: "Paid" }, 403);
 assert.equal((await guest(detail)).payment, "Pending");
 console.log("Signup, ownership, completion and payment controls passed");
+const created = await manager("/packages", "POST", {
+  ...p,
+  name: "No photo test",
+});
+await manager("/packages/" + created.insertedId, "PUT", {
+  ...p,
+  name: "Edited without photo",
+});
+const testBooking = await guest("/bookings", "POST", {
+  packageId: created.insertedId,
+  guests: p.min,
+  date: "2099-02-01",
+  type: "Test",
+  location: "Dhaka",
+  notes: "",
+});
+const testPath = "/bookings/" + testBooking.insertedId;
+const hold = { moderation: "hold", reason: "Review report" };
+await guest(testPath, "PATCH", hold, 403);
+await admin(testPath, "PATCH", hold);
+await manager(testPath, "PATCH", { from: "Pending", status: "Confirmed" }, 409);
+await admin(testPath, "PATCH", { ...hold, moderation: "release" });
+await manager(testPath, "PATCH", { from: "Pending", status: "Confirmed" });
+await manager("/packages/" + created.insertedId, "DELETE");
+assert.equal((await guest(testPath)).package.name, "Edited without photo");
+await guest("/inquiries", "POST", {
+  kind: "Partner",
+  email,
+  message: "Please review",
+});
+await guest("/inquiries", "GET", undefined, 403);
+const inquiry = (await admin("/inquiries"))[0];
+await admin("/inquiries/" + inquiry._id, "PATCH", { handled: true });
+assert.equal((await admin("/inquiries"))[0].handled, true);
+console.log(
+  "Menu CRUD, booking preservation, moderation and admin inbox passed",
+);

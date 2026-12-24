@@ -27,7 +27,13 @@ events.post("/bookings", protect("customer"), async (req, res) => {
 events.get("/bookings", protect(), async (req, res) => {
   const filter = scope(req);
   if (req.query.search) filter.name = search(req.query.search);
-  for (const key of ["manager", "date", "status", "payment"])
+  if (req.query.payment === "Failed" && req.query.history === "1")
+    filter.$or = [
+      { payment: "Failed" },
+      { "previousAttempts.payment": "Failed" },
+    ];
+  else if (req.query.payment) filter.payment = String(req.query.payment);
+  for (const key of ["manager", "date", "status"])
     if (req.query[key] && !filter[key]) filter[key] = String(req.query[key]);
   res.json(await bookings.find(filter).sort({ created: -1 }).toArray());
 });
@@ -43,7 +49,19 @@ events.patch("/bookings/:id", protect(), async (req, res) => {
   const filter = { ...scope(req), _id: id(req.params.id) };
   const { status, from, review, issue, resolution } = req.body;
   let update;
-  if (review && req.user.role === "customer") {
+  if (req.user.role === "admin" && req.body.moderation) {
+    const reason = text.parse(req.body.reason);
+    const hold = req.body.moderation === "hold";
+    if (!hold && req.body.moderation !== "release") return res.sendStatus(400);
+    Object.assign(filter, {
+      status: { $in: ["Pending", "Confirmed", "Preparation", "In Progress"] },
+      onHold: hold ? { $ne: true } : true,
+    });
+    update = {
+      $set: { onHold: hold, moderationReason: reason },
+      $push: { history: hold ? "On hold" : "Released" },
+    };
+  } else if (review && req.user.role === "customer") {
     Object.assign(filter, {
       status: "Completed",
       payment: "Paid",
@@ -57,6 +75,7 @@ events.patch("/bookings/:id", protect(), async (req, res) => {
   else {
     if (!transitions[req.user.role]?.[String(from)]?.includes?.(status))
       return res.sendStatus(403);
+    if (req.user.role === "manager") filter.onHold = { $ne: true };
     filter.status = String(from);
     update = { $set: { status }, $push: { history: status } };
   }
