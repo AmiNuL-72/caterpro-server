@@ -54,3 +54,14 @@ test("missing or invented model ids cannot hide the last affordable option", () 
     0,
   );
 });
+import { catalogReply } from "./recommendations.js";
+test("provider outage still respects exact budget and group minimum", () => {
+  const q = "15 guests budget 5250 BDT";
+  const result = catalogReply(items, limits(q), q);
+  assert.equal(result.source, "catalog");
+  assert.deepEqual(
+    result.matches.map((p) => p.total),
+    [5250],
+  );
+  assert.equal(catalogReply(items, {}, "Allergies?"), null);
+});

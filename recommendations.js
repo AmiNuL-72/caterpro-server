@@ -95,3 +95,31 @@ export function selectPackages(items, explicit, result, message) {
     })),
   };
 }
+
+export function catalogReply(items, constraints, message) {
+  const payment = /payment|pay\b|advance|পেমেন্ট|অগ্রিম/i.test(
+    message.split("\n").at(-1),
+  );
+  if (
+    !payment &&
+    !(
+      constraints.guests &&
+      (constraints.budget != null || constraints.perGuest != null)
+    )
+  )
+    return null;
+  const fallback = selectPackages(
+    items,
+    constraints,
+    {
+      answer:
+        "After the manager marks the event Completed, pay the full amount via Stripe in My Bookings. No advance is required.",
+      ids: [],
+    },
+    message,
+  );
+  const notice = /[ঀ-৿]/.test(message)
+    ? "AI সাময়িকভাবে অনুপলব্ধ। ক্যাটালগ থেকে দেখানো হচ্ছে। "
+    : "AI temporarily unavailable. From the catalog: ";
+  return { ...fallback, answer: notice + fallback.answer, source: "catalog" };
+}
