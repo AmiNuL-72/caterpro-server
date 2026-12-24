@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
-import { users, packages, bookings } from "./database.js";
+import { db, users, packages, bookings } from "./database.js";
 import { protect } from "./auth.js";
 import { scope } from "./events.js";
 import { id, text, image } from "./rules.js";
@@ -138,4 +138,14 @@ accounts.patch("/inquiries/:id", protect("admin"), async (req, res) => {
     { $set: { handled: z.boolean().parse(req.body.handled) } },
   );
   res.sendStatus(result.matchedCount ? 200 : 404);
+});
+
+accounts.post("/newsletter", async (req, res) => {
+  const email = z.string().trim().toLowerCase().email().max(254).parse(req.body.email);
+  await db.collection("newsletter").updateOne(
+    { _id: email },
+    { $setOnInsert: { created: new Date() } },
+    { upsert: true },
+  );
+  res.json({ subscribed: true });
 });

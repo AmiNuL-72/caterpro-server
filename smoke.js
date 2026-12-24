@@ -137,3 +137,8 @@ assert.equal((await admin("/inquiries"))[0].handled, true);
 console.log(
   "Menu CRUD, booking preservation, moderation and admin inbox passed",
 );
+await guest("/newsletter", "POST", { email: "invalid" }, 400);
+for (const address of [email, email.toUpperCase()]) {
+  const result = await guest("/newsletter", "POST", { email: address });
+  assert.equal(result.subscribed, true);
+}
