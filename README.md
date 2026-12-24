@@ -2,7 +2,7 @@
 
 CaterPro's Express API manages catering packages, event bookings and payments in Bangladesh. It stores data in MongoDB and checks the signed-in user's role and ownership before handling protected requests.
 
-[Live website](https://caterpro-client-teal.vercel.app) · [Public package API](https://caterpro-server-chcs.onrender.com/api/packages) · [Client repository](https://github.com/AmiNuL-72/caterpro-client)
+[Live website](https://caterpro-client-as10.vercel.app) · [Public package API](https://caterpro-server-chcs.onrender.com/api/packages) · [Client repository](https://github.com/AmiNuL-72/caterpro-client)
 
 ## Run locally
 
