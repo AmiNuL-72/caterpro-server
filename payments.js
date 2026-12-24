@@ -1,3 +1,4 @@
+import { recordCheckout } from "./checkout-record.js";
 import { paymentTags, handleWebhook } from "./payment-events.js";
 import Stripe from "stripe";
 import { bookings } from "./database.js";
@@ -46,36 +47,7 @@ export async function checkout(req, res) {
     },
     { idempotencyKey: "caterpro-booking-" + b._id + "-" + (b.attempt || 0) },
   );
-  const saved = await bookings.updateOne(
-    {
-      ...filter,
-      payment: b.payment,
-      transaction: b.transaction ?? null,
-      attempt: b.attempt ?? null,
-    },
-    {
-      ...(b.payment === "Failed" && b.transaction
-        ? {
-            $push: {
-              previousAttempts: {
-                transaction: b.transaction,
-                payment: b.payment,
-                total: b.total,
-                method: b.method,
-                at: b.failedAt ?? b.startedAt ?? null,
-              },
-            },
-          }
-        : {}),
-      $unset: { failedAt: "" },
-      $set: {
-        startedAt: new Date(),
-        transaction: session.id,
-        method: "Stripe card",
-        payment: "Pending",
-      },
-    },
-  );
+  const saved = await recordCheckout(bookings, filter, b, session);
   if (
     !saved.matchedCount &&
     !(await bookings.findOne({

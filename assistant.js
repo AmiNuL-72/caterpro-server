@@ -1,4 +1,4 @@
-import { limits, eligible } from "./recommendations.js";
+import { limits, eligible, selectPackages } from "./recommendations.js";
 import { packages } from "./database.js";
 import { available } from "./catalog.js";
 import { text } from "./rules.js";
@@ -58,34 +58,10 @@ export async function assistant(req, res) {
     );
     if (typeof result.answer !== "string" || !Array.isArray(result.ids))
       throw Error();
-    for (const k of Object.keys(constraints)) {
-      if (
-        constraints[k] == null &&
-        Number.isSafeInteger(result[k]) &&
-        result[k] >= 0
-      )
-        constraints[k] = result[k];
-    }
-    const matches = eligible(items, constraints)
-      .filter((p) => result.ids.includes(String(p._id)))
-      .map(({ _id, name, price, min }) => ({
-        _id,
-        name,
-        price,
-        min,
-        total: constraints.guests ? price * constraints.guests : undefined,
-      }));
-    if (result.ids.length && !matches.length) return res.json(empty);
-    return res.json({
-      answer: result.answer,
-      matches,
-      guests: constraints.guests,
-    });
+    return res.json(selectPackages(items, constraints, result, message));
   } catch {
-    return res
-      .status(503)
-      .json({
-        message: "Please try asking again with a guest count and budget.",
-      });
+    return res.status(503).json({
+      message: "Please try asking again with a guest count and budget.",
+    });
   }
 }

@@ -119,3 +119,31 @@ test("Expiration and payment failure allow only one retry increment", async () =
     assert.equal(f.record.attempt, 1);
   }
 });
+import { recordCheckout } from "./checkout-record.js";
+test("retry preserves failed session and rejects stale updates", async () => {
+  const f = fixture();
+  await f.send("checkout.session.expired");
+  const original = { ...f.record };
+  const db = {
+    updateOne(filter, update) {
+      if (
+        filter.payment !== f.record.payment ||
+        filter.transaction !== f.record.transaction
+      )
+        return { matchedCount: 0 };
+      Object.assign(f.record, update.$set);
+      (f.record.previousAttempts ??= []).push(update.$push.previousAttempts);
+      return { matchedCount: 1 };
+    },
+  };
+  for (let count of [1, 0])
+    assert.equal(
+      recordCheckout(db, {}, original, { id: "retry" }).matchedCount,
+      count,
+    );
+  await f.send(completed, { id: "retry" });
+  assert.equal(f.record.payment, "Paid");
+  assert.equal(f.record.previousAttempts.length, 1);
+  assert.equal(f.record.previousAttempts[0].transaction, session.id);
+  assert.equal(f.record.previousAttempts[0].payment, "Failed");
+});

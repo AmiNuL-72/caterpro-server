@@ -41,3 +41,57 @@ export function eligible(items, { guests, budget, perGuest }) {
       (perGuest == null || p.price <= perGuest),
   );
 }
+
+// Model output ranks a constrained set. It cannot add prices, IDs or extra
+// numeric restrictions when the customer has already supplied those limits.
+export function selectPackages(items, explicit, result, message) {
+  const guests =
+    explicit.guests ??
+    (Number.isSafeInteger(result.guests) && result.guests > 0
+      ? result.guests
+      : undefined);
+  const constraints = { ...explicit, guests };
+  if (explicit.budget == null && explicit.perGuest == null) {
+    for (const k of ["budget", "perGuest"])
+      if (Number.isSafeInteger(result[k]) && result[k] > 0)
+        constraints[k] = result[k];
+  }
+  const pool = eligible(items, constraints);
+  const latest = message.trim().split("\n").at(-1);
+  const faq =
+    /pay(?:ment|ing)?\b|advance|refund|how (?:can|do) i book|পেমেন্ট|অগ্রিম/i.test(
+      latest,
+    ) && !/suggest|recommend|package for|সাজেস্ট/i.test(latest);
+  const ids = new Set(result.ids.map(String));
+  let choices = faq ? [] : pool.filter((p) => ids.has(String(p._id)));
+  let answer = result.answer;
+  if (
+    !faq &&
+    choices.length === 0 &&
+    pool.length &&
+    guests &&
+    (constraints.budget != null || constraints.perGuest != null)
+  ) {
+    choices = pool
+      .slice()
+      .sort((a, b) => a.price - b.price)
+      .slice(0, 4);
+    answer = /[ঀ-৿]/.test(message)
+      ? "এই প্যাকেজগুলোর দাম ও অতিথিসীমা মিলেছে। বুকিংয়ের আগে মেনুতে আপনার পছন্দের খাবার আছে কি না দেখে নিন।"
+      : "These options fit your budget and group size. Check the included menus for your food preferences before booking.";
+  }
+  if (!faq && !pool.length)
+    answer =
+      "No package meets those limits. Try a different guest count or budget.";
+  return {
+    answer,
+    guests,
+    matches: choices.map(({ _id, name, price, min }) => ({
+      _id,
+      name,
+      price,
+      min,
+      total: guests ? price * guests : undefined,
+    })),
+  };
+}

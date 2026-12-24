@@ -27,3 +27,30 @@ test("inclusive and impossible limits", () => {
   for (const q of ["15 guests budget 5249", "9 guests", "80 guests budget 0"])
     assert.equal(eligible(items, limits(q)).length, 0);
 });
+import { selectPackages } from "./recommendations.js";
+test("missing or invented model ids cannot hide the last affordable option", () => {
+  const q = "80 guests budget 40000\nChange budget to 30000 BDT";
+  const catalog = items.map((p, i) => ({ ...p, _id: String(i) }));
+  for (const ids of [[], ["invalid"], ["1", "2", "4"]]) {
+    const data = selectPackages(
+      catalog,
+      limits(q),
+      { answer: "None", ids, perGuest: 1 },
+      q,
+    );
+    assert.deepEqual(
+      data.matches.map((p) => p.total),
+      [28000],
+    );
+  }
+  const faq = q + "\nWhen do I pay?";
+  assert.equal(
+    selectPackages(
+      catalog,
+      limits(faq),
+      { answer: "After completion", ids: ["0"] },
+      faq,
+    ).matches.length,
+    0,
+  );
+});
